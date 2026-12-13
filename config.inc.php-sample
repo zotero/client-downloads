@@ -1,5 +1,8 @@
 <?php
 $DEPLOY_CMD = '';
+// Run by deploy with the version's download path (e.g., client/release/9.0.1/);
+// must exit 0 only if every file of the version can be downloaded
+$FILES_CHECK_CMD = '';
 
 $HOST = 'https://download.zotero.org';
 $STATSD_HOST = '';

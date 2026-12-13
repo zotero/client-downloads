@@ -11,12 +11,21 @@
 # With --stage-only, the manifests are updated but nothing is pushed, so the
 # tests can be run against the staged version before it goes live.
 #
+# Before anything is staged, FILES_CHECK_CMD (from config.inc.php) is run with the
+# version's download path (e.g., client/release/9.0.1/) and must succeed, so the
+# manifests never point clients at files that can't be downloaded yet.
+#
 set -euo pipefail
 
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 MANIFESTS_DIR="$SCRIPT_DIR/manifests"
 
 DEPLOY_CMD=$(php -r "require('$SCRIPT_DIR/config.inc.php'); echo \$DEPLOY_CMD;")
+FILES_CHECK_CMD=$(php -r "require('$SCRIPT_DIR/config.inc.php'); echo \$FILES_CHECK_CMD ?? '';")
+if [ -z "$FILES_CHECK_CMD" ]; then
+	echo "Error: FILES_CHECK_CMD isn't set in config.inc.php" >&2
+	exit 1
+fi
 
 function usage {
 	cat >&2 <<DONE
@@ -66,6 +75,13 @@ if [[ ! $VERSION =~ ^([0-9]+\.[0-9]+) ]]; then
 fi
 SHORT_VERSION="${BASH_REMATCH[1]}"
 MAJOR_VERSION="${SHORT_VERSION%%.*}"
+
+# Make sure every file can be downloaded before clients are pointed at them
+echo "Checking that client/$CHANNEL/$VERSION/ is available for download..."
+if ! $FILES_CHECK_CMD "client/$CHANNEL/$VERSION/"; then
+	echo "Error: client/$CHANNEL/$VERSION/ isn't fully available for download -- not deploying" >&2
+	exit 1
+fi
 
 # Stage: update local manifest files
 for i in `seq 0 1 $((${#PLATFORMS}-1))`
