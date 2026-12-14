@@ -25,4 +25,15 @@ describe("Version", function () {
 		assert.match(body['win-x64'], /^10\.0(\.[\d]+)?$/);
 		assert.match(body['linux-x86_64'], /^10\.0(\.[\d]+)?$/);
 	});
+
+	it("should leave out platforms on an older major version", async function () {
+		var res = await rp({
+			uri: url + '?channel=beta',
+			resolveWithFullResponse: true
+		});
+		var body = JSON.parse(res.body);
+		var majors = new Set(Object.values(body).map(v => parseInt(v)));
+		assert.equal(majors.size, 1);
+		assert.notProperty(body, 'linux-i686');
+	});
 });
